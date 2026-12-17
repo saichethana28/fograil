@@ -3,9 +3,67 @@ from pathlib import Path
 
 from src.agent_recommender import recommend_backup_trains
 from src.risk_engine import calculate_connection_risk
+from src.handlers.stations import get_stations
+from src.handlers.trips import create_trip, get_trip
+from src.handlers.tick import tick_trip
 
 
 DATA_DIR = Path(__file__).parent / "data"
+
+CORS_HEADERS = {
+    "Content-Type": "application/json",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "Content-Type,Authorization",
+    "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+}
+
+
+def api_response(status_code, body):
+    return {
+        "statusCode": status_code,
+        "headers": CORS_HEADERS,
+        "body": json.dumps(body),
+    }
+
+
+def lambda_handler(event, context):
+    """Route API Gateway HTTP API v2 requests to their handlers."""
+
+    route_key = event.get("routeKey", "")
+
+    # Handle browser CORS preflight requests.
+    if event.get("requestContext", {}).get("http", {}).get("method") == "OPTIONS":
+        return {
+            "statusCode": 204,
+            "headers": CORS_HEADERS,
+            "body": "",
+        }
+
+    if route_key == "GET /stations":
+        return api_response(200, get_stations())
+
+    if route_key == "POST /trips":
+        result = create_trip(event)
+        return api_response(
+            result["statusCode"],
+            json.loads(result["body"]),
+        )
+
+    if route_key == "GET /trips/{trip_id}":
+        result = get_trip(event)
+        return api_response(
+            result["statusCode"],
+            json.loads(result["body"]),
+        )
+
+    if route_key == "POST /trips/{trip_id}/tick":
+        result = tick_trip(event)
+        return api_response(
+            result["statusCode"],
+            json.loads(result["body"]),
+        )
+
+    return api_response(404, {"error": "Route not found"})
 
 
 def load_demo_data():
@@ -39,8 +97,6 @@ def run_demo():
     connecting_train = trains[trip["connecting_train_id"]]
     transfer_station = stations[trip["transfer_station"]]
 
-    # Convert the scheduled arrival and departure to minutes
-    # from midnight in the same local timezone.
     from datetime import datetime
 
     scheduled_arrival = datetime.fromisoformat(
