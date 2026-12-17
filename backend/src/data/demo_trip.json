@@ -1,0 +1,14 @@
+﻿{
+  "trip_id": "FOGRAIL-DEMO-001",
+  "incoming_train_id": "FR101",
+  "connecting_train_id": "FR202",
+  "source_station": "NDLS",
+  "transfer_station": "CNB",
+  "destination_station": "BSB",
+  "scheduled_arrival": "2026-12-18T10:00:00+05:30",
+  "scheduled_departure": "2026-12-18T10:45:00+05:30",
+  "base_transfer_min": 15,
+  "platform_change_min": 5,
+  "mobility_factor": 1.0,
+  "user_email": "demo@example.com"
+}

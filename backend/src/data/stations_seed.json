@@ -1,0 +1,51 @@
+﻿{
+  "stations": [
+    {
+      "code": "NDLS",
+      "name": "New Delhi",
+      "platforms": 16,
+      "base_transfer_min": 15,
+      "fog_severity": 0.2,
+      "backup_trains": []
+    },
+    {
+      "code": "CNB",
+      "name": "Kanpur Central",
+      "platforms": 10,
+      "base_transfer_min": 15,
+      "fog_severity": 0.7,
+      "backup_trains": ["FR203"]
+    },
+    {
+      "code": "BSB",
+      "name": "Varanasi Junction",
+      "platforms": 9,
+      "base_transfer_min": 15,
+      "fog_severity": 0.5,
+      "backup_trains": []
+    }
+  ],
+  "trains": [
+    {
+      "train_id": "FR101",
+      "name": "FogRail Express 1",
+      "source": "NDLS",
+      "destination": "CNB",
+      "scheduled_arrival": "2026-12-18T10:00:00+05:30"
+    },
+    {
+      "train_id": "FR202",
+      "name": "FogRail Express 2",
+      "source": "CNB",
+      "destination": "BSB",
+      "scheduled_departure": "2026-12-18T10:45:00+05:30"
+    },
+    {
+      "train_id": "FR203",
+      "name": "FogRail Backup Express",
+      "source": "CNB",
+      "destination": "BSB",
+      "scheduled_departure": "2026-12-18T12:00:00+05:30"
+    }
+  ]
+}
