@@ -64,3 +64,30 @@ def test_tick_rejects_missing_telemetry():
     })
 
     assert response["statusCode"] == 400
+
+
+def test_tick_returns_backup_recommendations_for_matching_date():
+    trip_id = create_test_trip()
+
+    response = tick_trip({
+        "pathParameters": {"trip_id": trip_id},
+        "body": json.dumps({
+            "current_delay_min": 70,
+            "delay_uncertainty_min": 10,
+            "fog_index": 0.7,
+            "stale_minutes": 5,
+            "remaining_km": 80,
+        }),
+    })
+
+    assert response["statusCode"] == 200
+
+    result = json.loads(response["body"])
+    recommendations = result["backup_recommendations"]
+
+    assert len(recommendations) == 1
+    assert recommendations[0]["train_id"] == "FR203"
+    assert recommendations[0]["feasible"] is True
+    assert recommendations[0]["transfer_buffer_min"] == 30.0
+    assert recommendations[0]["rank"] == 1
+    assert result["recommendation_note"] is None

@@ -1,0 +1,181 @@
+
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: FogRail - probabilistic railway connection risk monitoring
+
+Parameters:
+  AlertEmail:
+    Type: String
+    Description: Email address that will receive FogRail risk alerts.
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 20
+    MemorySize: 256
+    Architectures:
+      - x86_64
+
+Resources:
+
+  # --------------------------------------------------
+  # HTTP API
+  # --------------------------------------------------
+
+  FogRailApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: prod
+      CorsConfiguration:
+        AllowOrigins:
+          - '*'
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+
+  # --------------------------------------------------
+  # DynamoDB
+  # --------------------------------------------------
+
+  FogRailTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: FogRailTable
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+
+  # --------------------------------------------------
+  # SNS
+  # --------------------------------------------------
+
+  FogRailAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: FogRailAlerts
+
+  FogRailEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+      TopicArn: !Ref FogRailAlertsTopic
+
+  # --------------------------------------------------
+  # Main API Lambda
+  # --------------------------------------------------
+
+  FogRailApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: FogRailApiFunction
+      CodeUri: backend/
+      Handler: src.app.lambda_handler
+      Environment:
+        Variables:
+          FOGRAIL_TABLE: !Ref FogRailTable
+      Policies:
+        - Statement:
+            - Sid: FogRailApiDynamoDBAccess
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+              Resource: !GetAtt FogRailTable.Arn
+      Events:
+        GetStations:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogRailApi
+            Path: /stations
+            Method: GET
+            PayloadFormatVersion: '2.0'
+
+        CreateTrip:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogRailApi
+            Path: /trips
+            Method: POST
+            PayloadFormatVersion: '2.0'
+
+        GetTrip:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogRailApi
+            Path: /trips/{trip_id}
+            Method: GET
+            PayloadFormatVersion: '2.0'
+
+        TickTrip:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogRailApi
+            Path: /trips/{trip_id}/tick
+            Method: POST
+            PayloadFormatVersion: '2.0'
+
+  # --------------------------------------------------
+  # Scheduled monitoring Lambda
+  # --------------------------------------------------
+
+  FogRailMonitorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: FogRailMonitorFunction
+      CodeUri: backend/
+      Handler: src.handlers.monitor.lambda_handler
+      Environment:
+        Variables:
+          FOGRAIL_TABLE: !Ref FogRailTable
+          ALERTS_TOPIC_ARN: !Ref FogRailAlertsTopic
+          ALERTS_EMAIL: !Ref AlertEmail
+      Policies:
+        - Statement:
+            - Sid: FogRailMonitorDynamoDBAccess
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:Query
+                - dynamodb:Scan
+                - dynamodb:UpdateItem
+              Resource: !GetAtt FogRailTable.Arn
+
+            - Sid: FogRailPublishAlerts
+              Effect: Allow
+              Action:
+                - sns:Publish
+              Resource: !Ref FogRailAlertsTopic
+      Events:
+        ScheduledMonitoring:
+          Type: Schedule
+          Properties:
+            Schedule: rate(5 minutes)
+            Enabled: true
+            Description: Check active FogRail trips every five minutes.
+
+Outputs:
+
+  FogRailApiUrl:
+    Description: FogRail HTTP API endpoint
+    Value: !Sub 'https://${FogRailApi}.execute-api.${AWS::Region}.amazonaws.com/prod'
+
+  FogRailTableName:
+    Description: FogRail DynamoDB table
+    Value: !Ref FogRailTable
+
+  FogRailAlertsTopicArn:
+    Description: SNS topic for FogRail notifications
+    Value: !Ref FogRailAlertsTopic

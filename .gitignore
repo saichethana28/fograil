@@ -8,3 +8,6 @@ __pycache__/
 node_modules/
 .next/
 .aws-sam/
+dynamodb-query.json
+trip-key.json
+monitor-response.json
