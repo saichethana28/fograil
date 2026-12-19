@@ -44,6 +44,11 @@ def test_tick_calculates_and_stores_risk():
     assert result["telemetry"]["risk_status"] in {
         "SAFE", "AT_RISK", "CRITICAL"
     }
+    stored_trip = trip_storage.get_trip(trip_id)
+
+    assert stored_trip["current_state"] == (
+        result["risk_analysis"]["risk_status"]
+    )
 
 
 def test_tick_returns_404_for_unknown_trip():

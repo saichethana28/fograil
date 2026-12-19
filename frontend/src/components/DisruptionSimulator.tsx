@@ -12,7 +12,7 @@ export default function DisruptionSimulator({
   tripId,
   onResult,
 }: DisruptionSimulatorProps) {
-  const [delay, setDelay] = useState(70);
+  const [delay, setDelay] = useState(5);
   const [fog, setFog] = useState(0.7);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -26,8 +26,8 @@ export default function DisruptionSimulator({
         current_delay_min: delay,
         delay_uncertainty_min: 10,
         fog_index: fog,
-        stale_minutes: 5,
-        remaining_km: 80,
+        stale_minutes: 15,
+        remaining_km: 40,
       });
 
       onResult(result);

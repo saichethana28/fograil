@@ -1,4 +1,5 @@
-﻿import math
+﻿
+import math
 import random
 from statistics import mean
 
@@ -8,12 +9,13 @@ RISK_THRESHOLDS = {
     "AT_RISK": 0.35,
 }
 
-
 PROFILE_FACTORS = {
     "STANDARD": 1.0,
     "HEAVY_LUGGAGE": 1.4,
     "ASSISTED_MOBILITY": 1.8,
 }
+
+FOG_DELAY_SHIFT_MIN = 15.0
 
 
 def classify_risk(probability: float) -> str:
@@ -58,6 +60,9 @@ def calculate_connection_risk(
     if mobility_factor <= 0:
         raise ValueError("Mobility factor must be positive.")
 
+    if current_delay_min < 0:
+        raise ValueError("Current delay cannot be negative.")
+
     if delay_uncertainty_min < 0 or stale_minutes < 0:
         raise ValueError("Uncertainty and staleness cannot be negative.")
 
@@ -73,9 +78,14 @@ def calculate_connection_risk(
 
     departure_deadline = scheduled_departure_min - transfer_time
 
-    # Stale telemetry and fog increase uncertainty.
+    # Fog increases expected delay.
+    fog_delay_shift = fog_index * FOG_DELAY_SHIFT_MIN
+
+    mean_delay = current_delay_min + fog_delay_shift
+
+    # Stale telemetry increases uncertainty.
     effective_uncertainty = delay_uncertainty_min * (
-        1 + (fog_index * 1.5) + (stale_minutes / 60)
+        1 + stale_minutes / 60
     )
 
     rng = random.Random(seed)
@@ -83,9 +93,9 @@ def calculate_connection_risk(
     simulated_arrivals = []
 
     for _ in range(simulation_count):
-        simulated_delay = rng.gauss(
-            current_delay_min,
-            effective_uncertainty,
+        simulated_delay = max(
+            0.0,
+            rng.gauss(mean_delay, effective_uncertainty),
         )
 
         simulated_arrivals.append(
@@ -132,8 +142,10 @@ def calculate_connection_risk(
             "distribution": "Gaussian delay distribution",
             "base_uncertainty_min": delay_uncertainty_min,
             "fog_index": fog_index,
+            "fog_delay_shift_min": round(fog_delay_shift, 2),
             "stale_minutes": stale_minutes,
             "effective_uncertainty_min": round(effective_uncertainty, 2),
+            "early_arrivals_floored_at_zero": True,
             "seed": seed,
         },
     }

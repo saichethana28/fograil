@@ -118,3 +118,58 @@ def test_invalid_inputs_are_rejected(overrides):
 
     with pytest.raises(ValueError):
         calculate_connection_risk(**args)
+
+
+def test_increasing_fog_does_not_increase_connection_probability():
+    args = {
+        "scheduled_arrival_min": 600,
+        "scheduled_departure_min": 645,
+        "base_transfer_min": 15,
+        "current_delay_min": 5,
+        "delay_uncertainty_min": 10,
+        "stale_minutes": 15,
+        "simulation_count": 20000,
+        "seed": 42,
+    }
+
+    low_fog = calculate_connection_risk(**args, fog_index=0.2)
+    medium_fog = calculate_connection_risk(**args, fog_index=0.7)
+    high_fog = calculate_connection_risk(**args, fog_index=1.0)
+
+    assert (
+        low_fog["connection_probability"]
+        >= medium_fog["connection_probability"]
+        >= high_fog["connection_probability"]
+    )
+
+
+def test_impossible_connection_has_zero_probability():
+    result = calculate_connection_risk(
+        scheduled_arrival_min=630,
+        scheduled_departure_min=645,
+        base_transfer_min=15,
+        platform_change_min=5,
+        current_delay_min=0,
+        delay_uncertainty_min=10,
+        fog_index=0.7,
+        simulation_count=2000,
+        seed=42,
+    )
+
+    assert result["connection_probability"] == 0.0
+    assert result["risk_status"] == "CRITICAL"
+
+
+def test_simulated_arrivals_never_precede_scheduled_arrival():
+    result = calculate_connection_risk(
+        scheduled_arrival_min=600,
+        scheduled_departure_min=645,
+        base_transfer_min=15,
+        current_delay_min=0,
+        delay_uncertainty_min=10,
+        fog_index=0,
+        simulation_count=2000,
+        seed=42,
+    )
+
+    assert result["p10_arrival_min"] >= 600

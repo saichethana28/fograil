@@ -1,10 +1,21 @@
+
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import DisruptionSimulator from "@/components/DisruptionSimulator";
-import { createTrip, getStations, simulateTick, type Station, type Trip, type TickResponse } from "@/lib/api";
+import {
+  createTrip,
+  getStations,
+  simulateTick,
+  type Station,
+  type Trip,
+  type TickResponse,
+} from "@/lib/api";
 
-export default function TripForm({ onAnalysis }: { onAnalysis: (trip: Trip | null, result: TickResponse | null) => void }) {
+export default function TripForm({
+  onAnalysis,
+}: {
+  onAnalysis: (trip: Trip | null, result: TickResponse | null) => void;
+}) {
   const [stations, setStations] = useState<Station[]>([]);
   const [email, setEmail] = useState("");
   const [junction, setJunction] = useState("CNB");
@@ -14,12 +25,7 @@ export default function TripForm({ onAnalysis }: { onAnalysis: (trip: Trip | nul
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [createdTrip, setCreatedTrip] = useState<Trip | null>(null);
-  const [tickResult, setTickResult] = useState<TickResponse | null>(null);
   const [riskError, setRiskError] = useState("");
-  const [simulating, setSimulating] = useState(false);
-  const [simulationError, setSimulationError] = useState("");
-  const [simulationDelay, setSimulationDelay] = useState(70);
-  const [simulationFog, setSimulationFog] = useState(0.7);
 
   useEffect(() => {
     getStations()
@@ -31,7 +37,6 @@ export default function TripForm({ onAnalysis }: { onAnalysis: (trip: Trip | nul
     event.preventDefault();
     setError("");
     setCreatedTrip(null);
-    setTickResult(null);
     onAnalysis(null, null);
     setRiskError("");
 
@@ -57,13 +62,13 @@ export default function TripForm({ onAnalysis }: { onAnalysis: (trip: Trip | nul
 
       try {
         const result = await simulateTick(trip.trip_id, {
-          current_delay_min: 70,
+          current_delay_min: 5,
           delay_uncertainty_min: 10,
           fog_index: 0.7,
-          stale_minutes: 5,
-          remaining_km: 80,
+          stale_minutes: 15,
+          remaining_km: 40,
         });
-        setTickResult(result);
+
         onAnalysis(trip, result);
       } catch (riskErr) {
         onAnalysis(trip, null);
@@ -81,7 +86,10 @@ export default function TripForm({ onAnalysis }: { onAnalysis: (trip: Trip | nul
   }
 
   return (
-    <section id="create-journey" className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+    <section
+      id="create-journey"
+      className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8"
+    >
       <p className="text-sm font-semibold text-[#176b87]">PLAN YOUR JOURNEY</p>
       <h3 className="mt-1 text-xl font-bold">Create a monitored connection</h3>
       <p className="mt-2 text-sm text-slate-500">
@@ -154,7 +162,7 @@ export default function TripForm({ onAnalysis }: { onAnalysis: (trip: Trip | nul
               id="mobility"
               value={mobility}
               onChange={(event) => setMobility(event.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm"
+              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm"
             >
               <option value="1.0">Standard</option>
               <option value="1.4">Heavy luggage</option>
@@ -209,18 +217,10 @@ export default function TripForm({ onAnalysis }: { onAnalysis: (trip: Trip | nul
       </form>
 
       {createdTrip && (
-        <DisruptionSimulator
-          tripId={createdTrip.trip_id}
-          onResult={(result) => {
-            setTickResult(result);
-            onAnalysis(createdTrip, result);
-          }}
-        />
-      )}
-
-      {createdTrip && (
         <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-          <p className="font-semibold text-emerald-800">Journey created successfully!</p>
+          <p className="font-semibold text-emerald-800">
+            Journey created successfully!
+          </p>
           <p className="mt-2 text-sm text-emerald-700">
             Trip ID: {createdTrip.trip_id}
           </p>
@@ -234,87 +234,6 @@ export default function TripForm({ onAnalysis }: { onAnalysis: (trip: Trip | nul
         <p role="alert" className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
           Journey created, but risk analysis failed: {riskError}
         </p>
-      )}
-
-      {tickResult && (
-        <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-5">
-          <p className="text-sm font-semibold text-[#176b87]">LIVE BACKEND RISK ANALYSIS</p>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <h4 className="text-lg font-bold">Connection probability</h4>
-            <span className={`rounded-full px-3 py-1 text-sm font-bold ${
-              tickResult.risk_analysis.risk_status === "SAFE"
-                ? "bg-emerald-100 text-emerald-800"
-                : tickResult.risk_analysis.risk_status === "AT_RISK"
-                  ? "bg-amber-100 text-amber-800"
-                  : "bg-red-100 text-red-800"
-            }`}>
-              {tickResult.risk_analysis.risk_status.replace("_", " ")}
-            </span>
-          </div>
-
-          <p className="mt-2 text-4xl font-bold text-slate-900">
-            {(tickResult.risk_analysis.connection_probability * 100).toFixed(1)}%
-          </p>
-
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-lg bg-white p-3">
-              <p className="text-xs text-slate-500">P10 arrival</p>
-              <p className="mt-1 font-semibold">
-                {tickResult.risk_analysis.p10_arrival_min.toFixed(1)} min
-              </p>
-            </div>
-            <div className="rounded-lg bg-white p-3">
-              <p className="text-xs text-slate-500">Median arrival (P50)</p>
-              <p className="mt-1 font-semibold">
-                {tickResult.risk_analysis.p50_arrival_min.toFixed(1)} min
-              </p>
-            </div>
-            <div className="rounded-lg bg-white p-3">
-              <p className="text-xs text-slate-500">P90 arrival</p>
-              <p className="mt-1 font-semibold">
-                {tickResult.risk_analysis.p90_arrival_min.toFixed(1)} min
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
-            <p>
-              Transfer time: <strong>{tickResult.risk_analysis.transfer_time_min} min</strong>
-            </p>
-            <p>
-              Simulations: <strong>{tickResult.risk_analysis.simulation_count.toLocaleString()}</strong>
-            </p>
-          </div>
-
-          <div className="mt-5 border-t border-slate-200 pt-4">
-            <h5 className="font-semibold">Backup train recommendations</h5>
-            {tickResult.backup_recommendations.length > 0 ? (
-              <div className="mt-3 space-y-2">
-                {tickResult.backup_recommendations.map((option) => (
-                  <div key={option.train_id} className="rounded-lg bg-white p-3 text-sm">
-                    <div className="flex flex-wrap justify-between gap-2">
-                      <strong>{option.train_id} - {option.train_name}</strong>
-                      <span className={option.feasible ? "font-semibold text-emerald-700" : "font-semibold text-red-700"}>
-                        {option.feasible ? "Feasible" : "Not feasible"}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-slate-600">
-                      Transfer buffer: {option.transfer_buffer_min.toFixed(1)} min
-                    </p>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="mt-2 text-sm text-slate-500">
-                No backup train recommendations available.
-              </p>
-            )}
-          </div>
-
-          <p className="mt-4 text-xs text-slate-500">
-            Demonstration analysis using synthetic telemetry and {tickResult.risk_analysis.simulation_count.toLocaleString()} Monte Carlo simulations.
-          </p>
-        </div>
       )}
     </section>
   );

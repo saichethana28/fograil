@@ -84,3 +84,43 @@ def test_unknown_trip_does_not_update_alert_state():
     )
 
     assert changed is False
+
+
+
+def test_current_state_updates_without_changing_alert_state():
+    storage = make_storage()
+    storage.create_trip(make_trip())
+
+    changed = storage.update_current_state(
+        "trip-001", "CRITICAL"
+    )
+
+    trip = storage.get_trip("trip-001")
+
+    assert changed is True
+    assert trip["current_state"] == "CRITICAL"
+    assert trip["last_alert_state"] == "NONE"
+
+
+def test_current_state_can_change_multiple_times():
+    storage = make_storage()
+    storage.create_trip(make_trip())
+
+    storage.update_current_state("trip-001", "SAFE")
+    storage.update_current_state("trip-001", "AT_RISK")
+    storage.update_current_state("trip-001", "CRITICAL")
+
+    trip = storage.get_trip("trip-001")
+
+    assert trip["current_state"] == "CRITICAL"
+    assert trip["last_alert_state"] == "NONE"
+
+
+def test_unknown_trip_does_not_update_current_state():
+    storage = make_storage()
+
+    changed = storage.update_current_state(
+        "unknown-trip", "CRITICAL"
+    )
+
+    assert changed is False

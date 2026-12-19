@@ -112,6 +112,11 @@ def tick_trip(event):
 
         trip_storage.save_ping(trip_id, ping)
 
+        trip_storage.update_current_state(
+            trip_id,
+            risk["risk_status"],
+        )
+
         # Build backup recommendations from the synthetic station dataset.
         railway_data = load_railway_data()
         backup_ids = set(station.get("backup_trains", []))

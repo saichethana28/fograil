@@ -174,6 +174,45 @@ class TripStorage:
         pings = trip.get("pings", [])
         return dict(pings[-1]) if pings else None
 
+
+    def update_current_state(
+        self, trip_id: str, new_state: str
+    ) -> bool:
+        """Update the latest calculated risk state without changing alert state."""
+        if self._table:
+            from botocore.exceptions import ClientError
+
+            try:
+                self._table.update_item(
+                    Key={
+                        "PK": f"TRIP#{trip_id}",
+                        "SK": "META",
+                    },
+                    UpdateExpression="SET current_state = :new_state",
+                    ConditionExpression="attribute_exists(PK)",
+                    ExpressionAttributeValues={
+                        ":new_state": new_state,
+                    },
+                )
+                return True
+
+            except ClientError as error:
+                if (
+                    error.response.get("Error", {}).get("Code")
+                    == "ConditionalCheckFailedException"
+                ):
+                    return False
+                raise
+
+        trip = self._local_trips.get(trip_id)
+
+        if not trip:
+            return False
+
+        trip["current_state"] = new_state
+        return True
+
+
     def update_alert_state_if_changed(
         self, trip_id: str, new_state: str
     ) -> bool:
