@@ -13,8 +13,8 @@ def create_test_trip():
             "leg2_train": "FR202",
             "junction_code": "CNB",
             "mobility_factor": 1.0,
-            "scheduled_arr_1": "2026-12-18T10:00:00+05:30",
-            "scheduled_dep_2": "2026-12-18T10:45:00+05:30",
+            "scheduled_arr_1": "2026-12-20T10:00:00+05:30",
+            "scheduled_dep_2": "2026-12-20T10:45:00+05:30",
         })
     })
     return json.loads(created["body"])["trip_id"]

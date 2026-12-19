@@ -20,8 +20,8 @@ export default function TripForm({
   const [email, setEmail] = useState("");
   const [junction, setJunction] = useState("CNB");
   const [mobility, setMobility] = useState("1.0");
-  const [arrival, setArrival] = useState("2026-12-18T10:00");
-  const [departure, setDeparture] = useState("2026-12-18T10:45");
+  const [arrival, setArrival] = useState("2026-12-20T10:00");
+  const [departure, setDeparture] = useState("2026-12-20T10:45");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [createdTrip, setCreatedTrip] = useState<Trip | null>(null);
