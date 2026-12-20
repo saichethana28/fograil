@@ -5,7 +5,7 @@ FogRail is an event-driven, serverless railway connection intelligence system th
 
 ## 🎥 Demo Video
 
-**[Watch the FogRail Demo — YouTube](PASTE_YOUTUBE_VIDEO_URL_HERE)**
+**[Watch the FogRail Demo — YouTube](https://youtu.be/X290ShpMiAs)**
 
 
 ## 🌐 Live Application
